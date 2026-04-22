@@ -1,0 +1,231 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'user') == 'admin' ||
+          (request.auth.token.email.toLower() == "ryanbroster1989@gmail.com" && request.auth.token.email_verified == true));
+    }
+    
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+    
+    function isValidEquipment(data) {
+      return data.keys().hasAll(['name', 'category', 'status']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.category is string &&
+             data.status in ['Operational', 'Maintenance', 'Out of Service'] &&
+             (!('nextMaintenanceDate' in data) || (data.nextMaintenanceDate is string)) &&
+             (!('maintenanceNotes' in data) || (data.maintenanceNotes is string)) &&
+             (!('recurrenceMonths' in data) || (data.recurrenceMonths is int || data.recurrenceMonths == null));
+    }
+
+    function isValidTraining(data) {
+      return data.keys().hasAll(['staffName', 'courseName', 'status']) &&
+             data.staffName is string && data.staffName.size() > 0 &&
+             data.courseName is string &&
+             data.status in ['Valid', 'Expiring Soon', 'Expired'] &&
+             (!('completionDate' in data) || (data.completionDate is string)) &&
+             (!('expiryDate' in data) || (data.expiryDate is string));
+    }
+
+    function isValidIncident(data) {
+      return data.keys().hasAll(['date', 'location', 'type', 'severity', 'status']) &&
+             data.date is string &&
+             data.location is string &&
+             data.type is string &&
+             data.severity in ['Critical', 'High', 'Medium', 'Low'] &&
+             data.status in ['Active', 'En Route', 'Resolved'] &&
+             (!('incidentId' in data) || data.incidentId is string) &&
+             (!('shift' in data) || data.shift in ['A', 'B', 'C', 'D'] || data.shift == "") &&
+             (!('timeStart' in data) || data.timeStart is string) &&
+             (!('timeStop' in data) || data.timeStop is string) &&
+             (!('officerInCharge' in data) || data.officerInCharge is string) &&
+             (!('teamMembers' in data) || data.teamMembers is string) &&
+             (!('situation' in data) || data.situation is string) &&
+             (!('actions' in data) || data.actions is string) &&
+             (!('externalFireServiceRequested' in data) || data.externalFireServiceRequested in ['Yes', 'No'] || data.externalFireServiceRequested == "") &&
+             (!('rollCall' in data) || data.rollCall in ['Y', 'N'] || data.rollCall == "") &&
+             (!('allClear' in data) || data.allClear in ['Y', 'N'] || data.allClear == "") &&
+             (!('firePanelsReset' in data) || data.firePanelsReset in ['Y', 'N'] || data.firePanelsReset == "") &&
+             (!('callOutContractor' in data) || data.callOutContractor in ['Y', 'N'] || data.callOutContractor == "") &&
+             (!('baBriefComplete' in data) || data.baBriefComplete in ['Y', 'N'] || data.baBriefComplete == "") &&
+             (!('incidentReportGatehouse' in data) || data.incidentReportGatehouse in ['Y', 'N'] || data.incidentReportGatehouse == "") &&
+             (!('bellsReinstated' in data) || data.bellsReinstated in ['Y', 'N'] || data.bellsReinstated == "") &&
+             (!('callOutSpecialist' in data) || data.callOutSpecialist in ['Y', 'N'] || data.callOutSpecialist == "") &&
+             (!('adverseEventCreated' in data) || data.adverseEventCreated in ['Y', 'N'] || data.adverseEventCreated == "") &&
+             (!('gasIsolated' in data) || data.gasIsolated is bool) &&
+             (!('sprinklersIsolated' in data) || data.sprinklersIsolated is bool) &&
+             (!('electricIsolated' in data) || data.electricIsolated is bool) &&
+             (!('co2Isolated' in data) || data.co2Isolated is bool) &&
+             (!('siteBellsIsolated' in data) || data.siteBellsIsolated is bool);
+    }
+
+    function isValidStaff(data) {
+      return data.keys().hasAll(['name', 'rank', 'watch', 'status']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.rank is string && data.rank.size() < 50 &&
+             data.watch in ['A', 'B', 'C', 'D', 'Day'] &&
+             data.status in ['On Duty', 'Off Duty', 'Standby', 'Dispatched'] &&
+             (!('assignment' in data) || (data.assignment is string && data.assignment.size() < 100)) &&
+             (!('vehicle' in data) || (data.vehicle is string && data.vehicle.size() < 100)) &&
+             (!('uid' in data) || (data.uid is string));
+    }
+
+    function isValidAlert(data) {
+      return data.keys().hasAll(['title', 'message', 'severity', 'active']) &&
+             data.title is string && data.title.size() > 0 &&
+             data.message is string &&
+             data.severity in ['Critical', 'High', 'Medium', 'Low'] &&
+             data.active is bool;
+    }
+
+    function isValidSwapRequest(data) {
+      return data.keys().hasAll(['requesterId', 'requesterName', 'requesterWatch', 'targetId', 'targetName', 'targetWatch', 'status', 'timestamp']) &&
+             data.requesterId is string &&
+             data.requesterName is string &&
+             data.requesterWatch in ['A', 'B', 'C', 'D', 'Day'] &&
+             data.targetId is string &&
+             data.targetName is string &&
+             data.targetWatch in ['A', 'B', 'C', 'D', 'Day'] &&
+             data.status in ['Pending', 'Approved', 'Rejected'] &&
+             data.timestamp is string;
+    }
+
+    function isValidStaffHistory(data) {
+      return data.keys().hasAll(['staffId', 'staffName', 'type', 'newValue', 'timestamp']) &&
+             data.staffId is string &&
+             data.staffName is string &&
+             data.type in ['Status Change', 'Assignment Change', 'Vehicle Change', 'Watch Swap'] &&
+             data.newValue is string &&
+             data.timestamp is string &&
+             (!('oldValue' in data) || (data.oldValue is string));
+    }
+
+    function isValidEquipmentHistory(data) {
+      return data.keys().hasAll(['equipmentId', 'equipmentName', 'oldStatus', 'newStatus', 'timestamp']) &&
+             data.equipmentId is string &&
+             data.equipmentName is string &&
+             data.oldStatus is string &&
+             data.newStatus is string &&
+             data.timestamp is string &&
+             (!('notes' in data) || (data.notes is string));
+    }
+
+    function isValidTrainingSession(data) {
+      return data.keys().hasAll(['title', 'description', 'date', 'time', 'location', 'attendees', 'maxAttendees']) &&
+             data.title is string && data.title.size() > 0 &&
+             data.description is string &&
+             data.date is string &&
+             data.time is string &&
+             data.location is string &&
+             data.attendees is list &&
+             data.maxAttendees is int;
+    }
+
+    function isValidCourse(data) {
+      return data.keys().hasAll(['name', 'description', 'duration', 'category', 'enrolledStaff']) &&
+             data.name is string && data.name.size() > 0 &&
+             data.description is string &&
+             data.duration is string &&
+             data.category is string &&
+             data.enrolledStaff is list;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+    }
+
+    match /trainingSessions/{id} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidTrainingSession(request.resource.data);
+      allow update: if isAuthenticated() && isValidTrainingSession(request.resource.data);
+      allow delete: if isAuthenticated();
+    }
+
+    match /systemFlags/{id} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAuthenticated();
+    }
+
+    match /equipment/{id} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidEquipment(request.resource.data);
+      allow update: if isAuthenticated() && isValidEquipment(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /training/{id} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidTraining(request.resource.data);
+      allow update: if isAuthenticated() && isValidTraining(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /incidents/{id} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidIncident(request.resource.data);
+      allow update: if isAuthenticated() && isValidIncident(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /personnel/{id} {
+      allow read: if isAuthenticated();
+      allow create: if isAdmin() && isValidStaff(request.resource.data);
+      allow update: if isAuthenticated() && isValidStaff(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /alerts/{id} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidAlert(request.resource.data);
+      allow update: if isAuthenticated() && isValidAlert(request.resource.data);
+      allow delete: if isAuthenticated();
+    }
+
+    match /swapRequests/{id} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidSwapRequest(request.resource.data);
+      allow update: if isAuthenticated() && isValidSwapRequest(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /staffHistory/{id} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidStaffHistory(request.resource.data);
+      allow update: if isAuthenticated() && isValidStaffHistory(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /equipmentHistory/{id} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidEquipmentHistory(request.resource.data);
+      allow update: if isAuthenticated() && isValidEquipmentHistory(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /courses/{id} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() && isValidCourse(request.resource.data);
+    }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "name": "Fire Command",
+  "description": "A management system for fire departments to track personnel, training, incidents, and equipment.",
+  "requestFramePermissions": []
+}

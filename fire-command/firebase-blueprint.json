@@ -1,0 +1,174 @@
+{
+  "entities": {
+    "Kit": {
+      "title": "Kit",
+      "description": "Fire station kit and equipment assets",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Name of the kit item (e.g. Dräger PSS 7000)" },
+        "category": { "type": "string", "description": "Category (e.g. BA, Rescue Pump)" },
+        "status": { "type": "string", "enum": ["Operational", "Maintenance", "Out of Service"], "description": "Current status" },
+        "lastInspected": { "type": "string", "format": "date-time", "description": "Last inspection date" },
+        "nextMaintenanceDate": { "type": "string", "format": "date-time", "description": "Next scheduled maintenance date" },
+        "serialNumber": { "type": "string", "description": "Unique serial number" }
+      },
+      "required": ["name", "category", "status"]
+    },
+    "Training": {
+      "title": "Training",
+      "description": "Staff training records and certifications",
+      "type": "object",
+      "properties": {
+        "staffName": { "type": "string", "description": "Name of the staff member" },
+        "courseName": { "type": "string", "description": "Name of the training course" },
+        "completionDate": { "type": "string", "format": "date-time", "description": "Date of completion" },
+        "expiryDate": { "type": "string", "format": "date-time", "description": "Certification expiry date" },
+        "status": { "type": "string", "enum": ["Valid", "Expiring Soon", "Expired"], "description": "Current status" }
+      },
+      "required": ["staffName", "courseName", "status"]
+    },
+    "Incident": {
+      "title": "Incident",
+      "description": "Logged fire and emergency incidents",
+      "type": "object",
+      "properties": {
+        "incidentId": { "type": "string", "description": "Unique incident ID" },
+        "date": { "type": "string", "description": "Date of incident" },
+        "shift": { "type": "string", "enum": ["A", "B", "C", "D"], "description": "Active shift" },
+        "timeStart": { "type": "string", "description": "Start time" },
+        "timeStop": { "type": "string", "description": "Stop time" },
+        "officerInCharge": { "type": "string", "description": "Officer in charge" },
+        "location": { "type": "string", "description": "Incident location" },
+        "type": { "type": "string", "description": "Type of incident (e.g., Structure Fire)" },
+        "severity": { "type": "string", "enum": ["Critical", "High", "Medium", "Low"], "description": "Severity level" },
+        "status": { "type": "string", "enum": ["Active", "En Route", "Resolved"], "description": "Current status" },
+        "teamMembers": { "type": "string", "description": "List of team members" },
+        "situation": { "type": "string", "description": "Description of the situation" },
+        "actions": { "type": "string", "description": "Actions taken" },
+        "otherActions": { "type": "string", "description": "Other actions taken" },
+        "otherComments": { "type": "string", "description": "Other comments" },
+        "radioChannel": { "type": "string", "description": "Radio channel used" },
+        "externalFireServiceRequested": { "type": "string", "enum": ["Yes", "No"], "description": "Whether external service was requested" },
+        "rollCall": { "type": "string", "enum": ["Y", "N"], "description": "Roll call status" },
+        "allClear": { "type": "string", "enum": ["Y", "N"], "description": "All clear status" },
+        "firePanelsReset": { "type": "string", "enum": ["Y", "N"], "description": "Fire panels reset status" },
+        "callOutContractor": { "type": "string", "enum": ["Y", "N"], "description": "Contractor call out status" },
+        "baBriefComplete": { "type": "string", "enum": ["Y", "N"], "description": "BA brief status" },
+        "incidentReportGatehouse": { "type": "string", "enum": ["Y", "N"], "description": "Gatehouse report status" },
+        "bellsReinstated": { "type": "string", "enum": ["Y", "N"], "description": "Bells reinstated status" },
+        "callOutSpecialist": { "type": "string", "enum": ["Y", "N"], "description": "Specialist call out status" },
+        "adverseEventCreated": { "type": "string", "enum": ["Y", "N"], "description": "Adverse event status" },
+        "gasIsolated": { "type": "boolean", "description": "Gas isolation status" },
+        "sprinklersIsolated": { "type": "boolean", "description": "Sprinklers isolation status" },
+        "electricIsolated": { "type": "boolean", "description": "Electric isolation status" },
+        "co2Isolated": { "type": "boolean", "description": "Co2 isolation status" },
+        "siteBellsIsolated": { "type": "boolean", "description": "Site bells isolation status" },
+        "handoverName": { "type": "string", "description": "Handover name" },
+        "handoverTime": { "type": "string", "description": "Handover time" },
+        "authorUid": { "type": "string", "description": "UID of the user who logged the incident" },
+        "authorName": { "type": "string", "description": "Name of the user who logged the incident" },
+        "timestamp": { "type": "string", "format": "date-time", "description": "Internal timestamp for sorting" }
+      },
+      "required": ["incidentId", "date", "shift", "timeStart", "timeStop", "officerInCharge", "location", "type", "severity", "status", "teamMembers", "situation", "actions", "externalFireServiceRequested", "rollCall", "allClear", "firePanelsReset", "callOutContractor", "baBriefComplete", "incidentReportGatehouse", "bellsReinstated", "callOutSpecialist", "adverseEventCreated", "gasIsolated", "sprinklersIsolated", "electricIsolated", "co2Isolated", "siteBellsIsolated"]
+    },
+    "Staff": {
+      "title": "Staff",
+      "description": "Fire station staff and rota",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Full name" },
+        "rank": { "type": "string", "description": "Rank (e.g., Crew Manager, Firefighter)" },
+        "watch": { "type": "string", "enum": ["A", "B", "C", "D"], "description": "Assigned watch" },
+        "status": { "type": "string", "enum": ["On Duty", "Off Duty", "Standby", "Dispatched"], "description": "Current status" },
+        "assignment": { "type": "string", "description": "Current duty assignment" },
+        "vehicle": { "type": "string", "description": "Specific vehicle or kit assignment" },
+        "uid": { "type": "string", "description": "Linked Firebase Auth User ID" }
+      },
+      "required": ["name", "rank", "watch", "status"]
+    },
+    "User": {
+      "title": "User",
+      "description": "Authenticated system users",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "email": { "type": "string", "description": "User email address" },
+        "displayName": { "type": "string", "description": "User display name" },
+        "photoURL": { "type": "string", "description": "User profile photo URL" },
+        "assignedPersonnelId": { "type": "string", "description": "ID of the linked personnel record" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Account creation time" },
+        "lastLogin": { "type": "string", "format": "date-time", "description": "Last login time" },
+        "role": { "type": "string", "enum": ["admin", "staff"], "description": "User role" }
+      },
+      "required": ["uid", "email"]
+    },
+    "Alert": {
+      "title": "Alert",
+      "description": "System-wide critical alerts",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Alert title" },
+        "message": { "type": "string", "description": "Detailed message" },
+        "severity": { "type": "string", "enum": ["Critical", "High", "Medium", "Low"], "description": "Severity level" },
+        "timestamp": { "type": "string", "format": "date-time", "description": "Time of alert" },
+        "active": { "type": "boolean", "description": "Whether the alert is currently active" }
+      },
+      "required": ["title", "message", "severity", "active"]
+    },
+    "SwapRequest": {
+      "title": "SwapRequest",
+      "description": "Requests for duty swaps between staff members",
+      "type": "object",
+      "properties": {
+        "requesterId": { "type": "string", "description": "ID of the staff member requesting the swap" },
+        "requesterName": { "type": "string", "description": "Name of the requester" },
+        "requesterWatch": { "type": "string", "enum": ["A", "B", "C", "D"], "description": "Requester's current watch" },
+        "targetId": { "type": "string", "description": "ID of the staff member to swap with" },
+        "targetName": { "type": "string", "description": "Name of the target staff member" },
+        "targetWatch": { "type": "string", "enum": ["A", "B", "C", "D"], "description": "Target's current watch" },
+        "status": { "type": "string", "enum": ["Pending", "Approved", "Rejected"], "description": "Current status of the request" },
+        "timestamp": { "type": "string", "format": "date-time", "description": "Time the request was made" },
+        "reason": { "type": "string", "description": "Reason for the swap" }
+      },
+      "required": ["requesterId", "requesterName", "requesterWatch", "targetId", "targetName", "targetWatch", "status", "timestamp"]
+    },
+    "StaffHistory": {
+      "title": "StaffHistory",
+      "description": "Historical log of staff status and assignment changes",
+      "type": "object",
+      "properties": {
+        "staffId": { "type": "string", "description": "ID of the staff member" },
+        "staffName": { "type": "string", "description": "Name of the staff member" },
+        "type": { "type": "string", "enum": ["Status Change", "Assignment Change", "Vehicle Change", "Watch Swap"], "description": "Type of change" },
+        "oldValue": { "type": "string", "description": "Previous value" },
+        "newValue": { "type": "string", "description": "New value" },
+        "timestamp": { "type": "string", "format": "date-time", "description": "Time of the change" }
+      },
+      "required": ["staffId", "staffName", "type", "newValue", "timestamp"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Master training course definitions",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Course name" },
+        "description": { "type": "string", "description": "Course description" },
+        "duration": { "type": "string", "description": "Course duration (e.g., 2 hours)" },
+        "category": { "type": "string", "description": "Course category (e.g., Medical, Technical)" },
+        "enrolledStaff": { "type": "array", "items": { "type": "string" }, "description": "List of personnel IDs enrolled in this course" }
+      },
+      "required": ["name", "description", "duration", "category", "enrolledStaff"]
+    }
+  },
+  "firestore": {
+    "equipment": { "schema": "Kit", "description": "Collection of kit assets" },
+    "training": { "schema": "Training", "description": "Collection of training records" },
+    "incidents": { "schema": "Incident", "description": "Collection of incident logs" },
+    "personnel": { "schema": "Staff", "description": "Collection of staff records" },
+    "alerts": { "schema": "Alert", "description": "Collection of system alerts" },
+    "swapRequests": { "schema": "SwapRequest", "description": "Collection of duty swap requests" },
+    "staffHistory": { "schema": "StaffHistory", "description": "Collection of staff historical logs" },
+    "users": { "schema": "User", "description": "Collection of authenticated users" },
+    "courses": { "schema": "Course", "description": "Collection of master training courses" }
+  }
+}
